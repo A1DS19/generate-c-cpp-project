@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+set -euo pipefail
+work=$(mktemp -d)
+trap 'rm -rf -- "$work"' EXIT
+check_tip() {
+    local tip=$1 base=$2
+    if [[ -z $base || $base =~ ^0+$ ]]; then
+        base=$(git rev-parse --verify '@{u}' 2>/dev/null || git rev-parse --verify origin/HEAD 2>/dev/null || git rev-parse --verify main 2>/dev/null || true)
+    fi
+    if [[ -n $base ]] && git cat-file -e "$base^{commit}" 2>/dev/null; then
+        git diff --stat "$base" "$tip"
+    fi
+    # Build the exact outgoing tree, even with unrelated work in progress.
+    local snapshot
+    snapshot=$(mktemp -d "$work/tip.XXXXXX")
+    git archive "$tip" | tar -x -C "$snapshot"
+    (
+        cd "$snapshot"
+        cmake --workflow --preset verify
+        jscpd --threshold 5 --reporters console,silent --ignore '**/vendor/**,**/generated/**,**/build/**,**/bin/**' .
+    )
+}
+seen=false
+while read -r _ tip _ base; do
+    seen=true
+    [[ $tip =~ ^0+$ ]] || check_tip "$tip" "$base"
+done
+if [[ $seen == false ]]; then check_tip HEAD ""; fi

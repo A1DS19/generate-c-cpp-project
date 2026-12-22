@@ -1,0 +1,41 @@
+{
+  "version": 6,
+  "configurePresets": [
+    {
+      "name": "debug",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build/${presetName}",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug",
+        "CMAKE_EXPORT_COMPILE_COMMANDS": true,
+        "BUILD_TESTS": true,
+        "ENABLE_SANITIZERS": false
+      }
+    },
+    { "name": "release", "inherits": "debug", "cacheVariables": { "CMAKE_BUILD_TYPE": "Release" } },
+    { "name": "sanitize", "inherits": "debug", "cacheVariables": { "ENABLE_SANITIZERS": true } },
+    { "name": "tidy", "inherits": "debug", "cacheVariables": { "ENABLE_CLANG_TIDY": true } }
+  ],
+  "buildPresets": [
+    { "name": "debug", "configurePreset": "debug" },
+    { "name": "release", "configurePreset": "release" },
+    { "name": "sanitize", "configurePreset": "sanitize" },
+    { "name": "tidy", "configurePreset": "tidy" }
+  ],
+  "testPresets": [
+    { "name": "debug", "configurePreset": "debug", "output": { "outputOnFailure": true }, "execution": { "noTestsAction": "error" } },
+    { "name": "release", "inherits": "debug", "configurePreset": "release" },
+    { "name": "sanitize", "inherits": "debug", "configurePreset": "sanitize" },
+    { "name": "tidy", "inherits": "debug", "configurePreset": "tidy" }
+  ],
+  "workflowPresets": [
+    {
+      "name": "verify",
+      "steps": [
+        { "type": "configure", "name": "debug" },
+        { "type": "build", "name": "debug" },
+        { "type": "test", "name": "debug" }
+      ]
+    }
+  ]
+}

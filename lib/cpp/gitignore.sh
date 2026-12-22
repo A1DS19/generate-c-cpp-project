@@ -14,7 +14,9 @@ lib/*
 CMakeCache.txt
 CMakeFiles/
 cmake_install.cmake
-Makefile
+CMakeUserPresets.json
+.env
+.env.*
 
 # Compiled objects
 *.o

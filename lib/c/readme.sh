@@ -7,6 +7,12 @@ create_readme() {
 
 Modern C23 project with comprehensive development tools and cross-platform support.
 
+## Development checks
+
+Run ./.githooks/setup.sh after cloning. Run make test, make sanitize and make tidy.
+The CMake presets use Ninja. The pre-push hook checks the outgoing tree with CTest and jscpd.
+See CLAUDE.md for the project brief and agents/roadmap.md for the first milestone.
+
 ## Features
 
 - **Modern C23** with GCC 13+ support
@@ -21,7 +27,7 @@ Modern C23 project with comprehensive development tools and cross-platform suppo
 
 ### Prerequisites
 
-- **CMake 3.14+**
+- **CMake 3.25+**
 - **Modern C compiler:**
   - GCC 13+ (Linux/Windows)
   - Clang 15+ (macOS/Linux)

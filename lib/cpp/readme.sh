@@ -7,6 +7,12 @@ create_readme() {
 
 Modern C++23 project with cross-platform support and professional development tooling.
 
+## Development checks
+
+Run ./.githooks/setup.sh after cloning. Run make test, make sanitize and make tidy.
+The CMake presets use Ninja. The pre-push hook checks the outgoing tree with CTest and jscpd.
+See CLAUDE.md for the project brief and agents/roadmap.md for the first milestone.
+
 ## Features
 
 - **Modern C++23** features
@@ -63,7 +69,7 @@ make format     # Auto-format all .cpp/.hpp/.h files with clang-format
 make analyze    # Run static analysis (scripts/analyze.sh)
 make lint       # Alias for analyze
 make coverage   # Generate code coverage report (scripts/coverage.sh)
-make setup-lsp  # Write .clangd config for editor LSP support
+make setup-lsp  # Refresh the clangd compilation database
 \`\`\`
 
 **Verilog**
@@ -146,6 +152,7 @@ ${name}/
 │   └── main.hpp
 │
 ├── src/               # Source files (.cpp, .cxx)
+│   ├── greeting.cpp
 │   └── main.cpp
 │
 ├── tests/             # Test files
@@ -161,9 +168,7 @@ ${name}/
 ## Modern C++ Features Used
 
 - C++23 standard library features
-- Auto return type deduction
 - String views for efficient string handling
-- \`std::format\` for modern string formatting (when available)
 
 ## Editor Setup
 

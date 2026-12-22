@@ -7,10 +7,6 @@ CompileFlags:
     - -std=c23
     - -Wall
     - -Wextra
-    - -I/usr/include
-  Remove:
-    - -W*
-  Compiler: gcc
 
 Index:
   Background: Build

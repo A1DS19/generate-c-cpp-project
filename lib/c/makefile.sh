@@ -47,7 +47,7 @@ endif
 # Build configurations
 BUILD_TYPE ?= Debug
 CFLAGS ?=
-CMAKE_FLAGS := -DCMAKE_BUILD_TYPE=$(BUILD_TYPE) -DCMAKE_EXPORT_COMPILE_COMMANDS=ON
+CMAKE_FLAGS = -DCMAKE_BUILD_TYPE=$(BUILD_TYPE) -DCMAKE_EXPORT_COMPILE_COMMANDS=ON
 ifneq ($(CFLAGS),)
     CMAKE_FLAGS += -DCMAKE_C_FLAGS="$(CFLAGS)"
 endif
@@ -112,6 +112,7 @@ help:
 	@echo "  $(CYAN)lint$(RESET)        - Run linting checks"
 	@echo "  $(CYAN)coverage$(RESET)    - Generate code coverage report"
 	@echo ""
+	@echo "  sanitize / tidy  - Run sanitizer or clang-tidy checks"
 	@echo "$(BOLD)$(GREEN)Maintenance:$(RESET)"
 	@echo "  $(CYAN)clean$(RESET)       - Clean build artifacts"
 	@echo "  $(CYAN)distclean$(RESET)   - Deep clean (including CMake cache)"
@@ -128,7 +129,7 @@ help:
 
 # Build target
 .PHONY: build
-build: check-cmake $(BUILD_DIR)/Makefile
+build: check-cmake configure
 	@echo "$(BOLD)$(BLUE)Building $(PROJECT_NAME) for $(PLATFORM)...$(RESET)"
 	@cmake --build $(BUILD_DIR) --config $(BUILD_TYPE)
 	@echo "$(GREEN)Build complete!$(RESET)"
@@ -139,7 +140,8 @@ ifeq ($(HAS_DOXYGEN),yes)
 endif
 
 # Configure CMake
-$(BUILD_DIR)/Makefile: CMakeLists.txt
+.PHONY: configure
+configure:
 	@echo "$(BOLD)$(BLUE)Configuring CMake for $(PLATFORM)...$(RESET)"
 	@$(MKDIR) $(BUILD_DIR) 2>$(NULL_DEVICE) || true
 	@cmake -B $(BUILD_DIR) -S . -G $(CMAKE_GENERATOR) $(CMAKE_FLAGS)
@@ -259,27 +261,15 @@ release: distclean build
 
 # Test target
 .PHONY: test
-test: BUILD_TYPE = Debug
-test: build
-	@echo "$(BOLD)$(BLUE)Building and running tests...$(RESET)"
-	@cmake --build $(BUILD_DIR) --target test_main --config $(BUILD_TYPE) 2>$(NULL_DEVICE) || echo "$(YELLOW)No tests configured$(RESET)"
-ifeq ($(PLATFORM),Windows)
-	@if exist $(BIN_DIR)\test_main$(EXECUTABLE_EXT) ( \
-		echo "Running tests..." && \
-		$(BIN_DIR)\test_main$(EXECUTABLE_EXT) \
-	) else ( \
-		echo "$(YELLOW)No test executable found$(RESET)" \
-	)
-else
-	@if [ -f $(BIN_DIR)/test_main$(EXECUTABLE_EXT) ]; then \
-		echo "Running tests..." && \
-		./$(BIN_DIR)/test_main$(EXECUTABLE_EXT); \
-	else \
-		echo "$(YELLOW)No test executable found$(RESET)"; \
-	fi
-endif
+test:
+	cmake --workflow --preset verify
 
-# Format target
+.PHONY: sanitize tidy
+sanitize tidy:
+	cmake --preset $@
+	cmake --build --preset $@
+	ctest --preset $@
+
 .PHONY: format
 format:
 	@echo "$(BOLD)$(BLUE)Formatting C code...$(RESET)"

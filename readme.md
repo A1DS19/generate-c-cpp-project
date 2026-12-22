@@ -1,91 +1,56 @@
-# generate-c-cpp-project
+# Guided C23 and C++23 project generators
 
-Project scaffolding generators for modern C23 and C++23 projects with a full professional development toolchain out of the box.
+Create a project brief first. The command offers to generate and test a starter once you approve the brief. Neither generator contacts an AI service or pushes to a remote.
 
-## What gets generated
+## Install
 
-### C project (`generate-c-project`)
-- **C23** standard, GCC 13+ / Clang 15+
-- CMake 3.14+ build system with AddressSanitizer in debug builds
-- Separated entry point (`src/main.c`) and library functions (`src/utils.c`)
-- Built-in test framework (`tests/test_main.c`) with `ASSERT_TRUE/FALSE/EQ` macros
-- `.clangd` with ClangTidy rules (snake_case functions/vars, UPPER_CASE constants, PascalCase types)
-- `.clang-format` (LLVM-based, 4-space indent, pointer-left)
-- HTML documentation via Doxygen (auto-runs on `make build` if installed)
-- Static analysis: cppcheck, clang-tidy, scan-build (`make analyze`)
-- Memory checking: AddressSanitizer + Valgrind (`make memcheck`, `make valgrind`)
-- Code coverage: gcov/lcov (`make coverage`)
-- Cross-platform Makefile with `build`, `run`, `test`, `debug`, `release`, `format`, `analyze`, `coverage`, `memcheck`, `docs`, `install`, `watch`
-
-### C++ project (`generate-cpp-project`)
-- **C++23** standard, GCC 13+ / Clang 15+
-- CMake 3.25+ build system with AddressSanitizer in debug builds
-- `std::format`, `std::string_view`, trailing return types
-- Built-in test runner (`tests/test_main.cpp`)
-- `.clangd` with ClangTidy rules (snake_case functions/methods, UPPER_CASE constants, PascalCase classes, trailing `_` on members)
-- `.clang-format` (LLVM-based, 4-space indent, template declarations, constructor initializers)
-- HTML documentation via Doxygen with class/collaboration graphs (auto-runs on `make build` if installed)
-- `scripts/setup_clangd.sh` for regenerating LSP config (`make setup-lsp`)
-- Cross-platform Makefile with `build`, `run`, `test`, `debug`, `release`, `format`, `setup-lsp`, `docs`, `check`
-
-### Both projects include
-- `.gitignore` tuned for CMake, compiled artifacts, coverage, and generated docs
-- `scripts/build.sh`, `format.sh`, `clean.sh`
-- `Doxyfile` pre-configured for HTML output with SVG call graphs
-- `docs/` directory (output gitignored)
-- `README.md` with full usage instructions
-
-## Installation
-
-Clone the repository first, then run the installer from inside it:
+Use Bash, Git with a configured identity, CMake 3.25+, Ninja, GNU Make, a C23 or C++23 compiler, clang-format, clang-tidy and jscpd 5. Fedora users can install the workstation's base and languages roles. For a standalone installation run these commands in the generator checkout.
 
 ```bash
-git clone <repo-url>
-cd generate-c-cpp-project
+./install.sh
+export PATH="$HOME/.local/bin:$PATH"
+jscpd --version
 ```
 
-#### C++ Installation
+The commands link directly to the checkout. Keep it in place. The original language-specific installers also work. Existing unrelated commands under ~/.local/bin are preserved.
+
+## Start a project
 
 ```bash
-chmod +x generate-cpp-project.sh install-cpp.sh
-./install-cpp.sh
+generate-c-project pulse-counter
+generate-cpp-project packet-viewer
 ```
 
-#### C Installation
+Choose a new or empty directory. Names can include letters, digits, underscores and hyphens. The generator asks one question at a time. It writes your goal to CLAUDE.md and your first acceptance criterion to agents/roadmap.md. AGENTS.md links to the same brief for Codex. A domain term or costly trade-off creates agents/CONTEXT.md or agents/decisions.md only when applicable. Reserve agents/handoff.md for an explicit end-of-session handoff.
+
+Read the summary and type `yes` to accept it. To keep a specification only, decline the second prompt. Edit the Markdown files as needed and return to the approval step with the original command and directory.
 
 ```bash
-chmod +x generate-c-project.sh install-c.sh
-./install-c.sh
+generate-cpp-project --resume packet-viewer
 ```
 
-The installer copies the scripts and the `lib/` directory to `/usr/local/share/generate-c-cpp-project/` and creates a wrapper command in `/usr/local/bin/`.
+The implementation prompt requires another explicit `yes`. It creates a local feat/<name> branch, commits the brief and hooks, then generates a starter and runs the debug tests before the second commit. The sample program illustrates the toolchain. Your domain milestone stays open. If compilation fails, keep the checkout, fix the failure, run `make test` and commit the reviewed files. The generator refuses to overwrite an implementation.
 
-## Usage
+## Build and test
 
-```bash
-generate-cpp-project my-project-name
-generate-c-project my-project-name
-```
+| Command | Purpose |
+|---|---|
+| `make run` | Build and run the example in bin |
+| `make test` | Configure the Ninja debug preset, build, and fail on missing or failing tests |
+| `make sanitize` | Run tests with AddressSanitizer and UndefinedBehaviorSanitizer on GCC or Clang |
+| `make tidy` | Run clang-tidy during compilation and run the tests |
+| `make format` | Apply the project's clang-format style |
+| `make docs` | Generate API documentation with Doxygen |
+| `make help` | List additional targets |
 
-## Updating
+Use `cmake --workflow --preset verify` to configure, build and run the debug tests in one step. CMake presets use distinct build directories. To reproduce a release check, run `cmake --preset release`, `cmake --build --preset release`, then `ctest --preset release`. Clangd reads the compile database copied to the project root. The main program and test executable share the core library. Place third-party sources under vendor/<library>/src and headers under vendor/<library>/include.
 
-To update after pulling new changes, re-run the installer:
+## Quality gates
 
-```bash
-git pull
-./install-cpp.sh   # re-installs C++ generator
-./install-c.sh     # re-installs C generator
-```
+Run `./.githooks/setup.sh` after cloning a generated project. Git stores the hooks path locally. Pre-commit formats staged C and C++ blobs when clang-format is available. Partially staged work stays separate. Pre-push checks each outgoing committed snapshot in a temporary directory, so unstaged changes cannot mask failures. It requires a successful debug build, a nonempty CTest suite and at most 5% duplication under jscpd. Build output and generated and vendor directories are excluded.
 
-## Optional dependencies
+## Maintaining the generators
 
-Install these to unlock the full toolchain in generated projects:
+Run `tests/run.sh` from this repository. It uses temporary directories and a fixture Git identity. It covers approval, resuming, overwrite protection, both compilers' language templates, staged-only formatting, the outgoing snapshot and failing tests. LeakSanitizer requires a normal host or compatible container.
 
-```bash
-sudo apt install doxygen graphviz       # HTML documentation
-sudo apt install cppcheck               # static analysis
-sudo apt install valgrind               # memory checking
-sudo apt install lcov gcovr             # code coverage reports
-sudo apt install clang-format           # code formatting
-sudo apt install clang-tidy             # linting
-```
+The workflow follows the local new-project skill. Reference documentation includes [CMake presets](https://cmake.org/cmake/help/latest/manual/cmake-presets.7.html), [CTest](https://cmake.org/cmake/help/latest/manual/ctest.1.html), [clang-tidy](https://clang.llvm.org/extra/clang-tidy/), [Codex project instructions](https://developers.openai.com/codex/guides/agents-md/) and [Claude project memory](https://code.claude.com/docs/en/memory).

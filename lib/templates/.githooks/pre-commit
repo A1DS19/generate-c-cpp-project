@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+# Work from the index so a partial commit never picks up unstaged edits.
+set -o pipefail
+command -v clang-format >/dev/null || exit 0
+tmp=$(mktemp) || exit 0
+trap 'rm -f -- "$tmp"' EXIT
+while IFS= read -r -d '' file; do
+    case $file in
+        vendor/*|generated/*) continue ;;
+        *.c|*.cc|*.cpp|*.cxx|*.h|*.hpp) ;;
+        *) continue ;;
+    esac
+    read -r mode original _ < <(git ls-files -s -- "$file")
+    [[ $mode == 100644 || $mode == 100755 ]] || continue
+    git cat-file blob "$original" | clang-format --assume-filename="$file" > "$tmp" || continue
+    formatted=$(git hash-object -w "$tmp") || continue
+    [[ $original != "$formatted" ]] || continue
+    if git diff --quiet -- "$file" && [[ -f $file && ! -L $file ]]; then
+        cat "$tmp" > "$file" || continue
+    fi
+    git update-index --cacheinfo "$mode,$formatted,$file" || continue
+done < <(git diff --cached --name-only --diff-filter=ACMR -z)
+exit 0

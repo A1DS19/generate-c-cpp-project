@@ -53,11 +53,13 @@ void hello(void) {
 
 void greet(const char *name) {
     if (!is_valid_string(name)) {
-        fprintf(stderr, "Error: Invalid name provided\n");
+        fputs("Error: Invalid name provided\n", stderr);
         return;
     }
 
-    printf("Hello, %s!\n", name);
+    fputs("Hello, ", stdout);
+    fputs(name, stdout);
+    puts("!");
 }
 
 bool is_valid_string(const char *str) {
@@ -80,7 +82,7 @@ EOF
 /* Simple test framework macros */
 #define ASSERT_TRUE(expr) do { \
     if (!(expr)) { \
-        fprintf(stderr, "FAIL: %s at %s:%d\n", #expr, __FILE__, __LINE__); \
+        fputs("FAIL: " #expr " in " __FILE__ "\n", stderr); \
         exit(EXIT_FAILURE); \
     } \
 } while(0)
